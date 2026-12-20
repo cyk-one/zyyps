@@ -87,4 +87,40 @@ class BodyMetricServiceTest {
         assertEquals(0, result.failedCount());
         verify(metricRepository).save(any(BodyMetric.class));
     }
+
+    @Test
+    void skipsInvalidCsvRowButKeepsValidRows() {
+        AppUser user = new AppUser();
+        user.setId(1L);
+        MockMultipartFile file = new MockMultipartFile("file", "checkup.csv", "text/csv",
+                ("测量时间,心率\n2026-12-18 09:30,76\n2026-12-18 10:30,abc")
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        var result = service.importCsv(user, file);
+
+        assertEquals(2, result.totalRows());
+        assertEquals(1, result.successCount());
+        assertEquals(1, result.failedCount());
+        verify(metricRepository, org.mockito.Mockito.times(1)).save(any(BodyMetric.class));
+    }
+
+    @Test
+    void doesNotCreateDuplicateAlertForSameMetricAndRule() {
+        AppUser user = new AppUser();
+        user.setId(1L);
+        com.ktbg.health.model.entity.AlertRule rule = new com.ktbg.health.model.entity.AlertRule();
+        rule.setMetricCode("HEART_RATE");
+        rule.setMetricName("心率");
+        rule.setMinValue(BigDecimal.valueOf(60));
+        rule.setMaxValue(BigDecimal.valueOf(100));
+        when(ruleRepository.findByEnabledTrue()).thenReturn(java.util.List.of(rule));
+        when(alertRecordRepository.existsByUserIdAndMetricCodeAndSourceMetricId(1L, "HEART_RATE", null))
+                .thenReturn(true);
+
+        BodyMetric input = new BodyMetric();
+        input.setHeartRate(120);
+        service.create(user, input);
+
+        verify(alertRecordRepository, never()).save(any(com.ktbg.health.model.entity.AlertRecord.class));
+    }
 }
