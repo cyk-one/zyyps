@@ -39,6 +39,7 @@ public class DataInitializer implements CommandLineRunner {
         createRule("HEART_RATE", "心率", BigDecimal.valueOf(60), BigDecimal.valueOf(100), "心率指标超出参考范围，请注意休息并持续观察。");
         createRule("SYSTOLIC_PRESSURE", "收缩压", BigDecimal.valueOf(90), BigDecimal.valueOf(140), "收缩压指标超出参考范围，请关注血压变化。");
         createRule("DIASTOLIC_PRESSURE", "舒张压", BigDecimal.valueOf(60), BigDecimal.valueOf(90), "舒张压指标超出参考范围，请关注血压变化。");
+        createRule("BODY_FAT_RATE", "体脂率", BigDecimal.valueOf(5), BigDecimal.valueOf(30), "体脂率指标超出参考范围，请关注身体成分变化。");
     }
 
     private void createRule(String code, String name, BigDecimal min, BigDecimal max, String message) {

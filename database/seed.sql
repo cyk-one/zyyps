@@ -14,3 +14,7 @@ INSERT INTO alert_rule(metric_code, metric_name, min_value, max_value, level, me
 SELECT 'DIASTOLIC_PRESSURE', '舒张压', 60, 90, 'WARNING', '舒张压指标超出参考范围，请关注血压变化。', 1
 WHERE NOT EXISTS (SELECT 1 FROM alert_rule WHERE metric_code = 'DIASTOLIC_PRESSURE');
 
+INSERT INTO alert_rule(metric_code, metric_name, min_value, max_value, level, message, enabled)
+SELECT 'BODY_FAT_RATE', '体脂率', 5, 30, 'WARNING', '体脂率指标超出参考范围，请关注身体成分变化。', 1
+WHERE NOT EXISTS (SELECT 1 FROM alert_rule WHERE metric_code = 'BODY_FAT_RATE');
+
