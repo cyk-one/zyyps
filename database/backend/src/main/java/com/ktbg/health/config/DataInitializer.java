@@ -7,6 +7,7 @@ import com.ktbg.health.model.enums.UserRole;
 import com.ktbg.health.repository.AlertRuleRepository;
 import com.ktbg.health.repository.AppUserRepository;
 import com.ktbg.health.service.AuthService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +20,9 @@ public class DataInitializer implements CommandLineRunner {
     private final AlertRuleRepository alertRuleRepository;
     private final AuthService authService;
 
+    @Value("${app.admin.password:admin123456}")
+    private String adminPassword;
+
     public DataInitializer(AppUserRepository userRepository, AlertRuleRepository alertRuleRepository, AuthService authService) {
         this.userRepository = userRepository;
         this.alertRuleRepository = alertRuleRepository;
@@ -30,7 +34,7 @@ public class DataInitializer implements CommandLineRunner {
         if (!userRepository.existsByUsername("admin")) {
             AppUser admin = new AppUser();
             admin.setUsername("admin");
-            admin.setPasswordHash(authService.encodePassword("admin123456"));
+            admin.setPasswordHash(authService.encodePassword(adminPassword));
             admin.setRealName("系统管理员");
             admin.setRole(UserRole.ADMIN);
             userRepository.save(admin);

@@ -13,7 +13,8 @@ spring:
     password: ${DB_PASSWORD:health_pass}
   jpa:
     hibernate:
-      ddl-auto: update
+      # 生产环境只校验表结构，不自动改表；表结构由 database/schema.sql 维护。
+      ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:
@@ -27,6 +28,8 @@ spring:
       max-request-size: 1MB
 
 app:
+  admin:
+    password: ${APP_ADMIN_PASSWORD:admin123456}
   cors:
     allowed-origins:
       - http://localhost:5173
