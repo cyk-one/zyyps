@@ -185,6 +185,10 @@ public class BodyMetricService {
             boolean lower = rule.getMinValue() != null && value.compareTo(rule.getMinValue()) < 0;
             boolean upper = rule.getMaxValue() != null && value.compareTo(rule.getMaxValue()) > 0;
             if (lower || upper) {
+                if (alertRecordRepository.existsByUserIdAndMetricCodeAndSourceMetricId(
+                        metric.getUserId(), rule.getMetricCode(), metric.getId())) {
+                    continue;
+                }
                 AlertRecord record = new AlertRecord();
                 record.setUserId(metric.getUserId());
                 record.setMetricCode(rule.getMetricCode());

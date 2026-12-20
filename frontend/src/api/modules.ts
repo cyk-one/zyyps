@@ -38,7 +38,9 @@ export const metricApi = {
 };
 
 export const alertApi = {
-  list: () => http.get<unknown, AlertRecord[]>('/alerts')
+  list: () => http.get<unknown, AlertRecord[]>('/alerts'),
+  markRead: (id: number) => http.post<unknown, AlertRecord>(`/alerts/${id}/read`),
+  markAllRead: () => http.post<unknown, number>('/alerts/read-all')
 };
 
 export const planApi = {

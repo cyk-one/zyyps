@@ -25,6 +25,7 @@ function logout() {
         <RouterLink to="/">仪表盘</RouterLink>
         <RouterLink to="/exercise-records">运动打卡</RouterLink>
         <RouterLink to="/body-metrics">身体指标</RouterLink>
+        <RouterLink to="/alerts">异常提醒</RouterLink>
         <RouterLink to="/profile">健康档案</RouterLink>
         <RouterLink to="/plans">运动计划</RouterLink>
         <RouterLink v-if="auth.user?.role === 'ADMIN'" to="/admin">后台管理</RouterLink>

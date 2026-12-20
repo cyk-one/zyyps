@@ -42,10 +42,12 @@ export interface BodyMetric {
 
 export interface AlertRecord {
   id: number;
+  metricCode: string;
   metricName: string;
   metricValue: number;
   level: 'INFO' | 'WARNING' | 'DANGER';
   message: string;
+  readStatus: boolean;
   createdAt: string;
 }
 

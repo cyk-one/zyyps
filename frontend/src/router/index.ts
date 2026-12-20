@@ -8,6 +8,7 @@ const router = createRouter({
     { path: '/', name: 'dashboard', component: () => import('../views/DashboardView.vue'), meta: { requiresAuth: true } },
     { path: '/exercise-records', name: 'exercise-records', component: () => import('../views/ExerciseRecordsView.vue'), meta: { requiresAuth: true } },
     { path: '/body-metrics', name: 'body-metrics', component: () => import('../views/BodyMetricsView.vue'), meta: { requiresAuth: true } },
+    { path: '/alerts', name: 'alerts', component: () => import('../views/AlertsView.vue'), meta: { requiresAuth: true } },
     { path: '/profile', name: 'profile', component: () => import('../views/ProfileView.vue'), meta: { requiresAuth: true } },
     { path: '/plans', name: 'plans', component: () => import('../views/PlansView.vue'), meta: { requiresAuth: true } },
     { path: '/admin', name: 'admin', component: () => import('../views/AdminView.vue'), meta: { requiresAuth: true, requiresAdmin: true } }
