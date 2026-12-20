@@ -12,8 +12,11 @@ import com.ktbg.health.repository.AlertRecordRepository;
 import com.ktbg.health.repository.AlertRuleRepository;
 import com.ktbg.health.repository.BodyMetricRepository;
 import com.ktbg.health.repository.HealthProfileRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
@@ -38,13 +41,22 @@ public class BodyMetricService {
     private final AlertRuleRepository ruleRepository;
     private final AlertRecordRepository alertRecordRepository;
     private final HealthProfileRepository profileRepository;
+    private final TransactionTemplate transactionTemplate;
 
     public BodyMetricService(BodyMetricRepository metricRepository, AlertRuleRepository ruleRepository,
                              AlertRecordRepository alertRecordRepository, HealthProfileRepository profileRepository) {
+        this(metricRepository, ruleRepository, alertRecordRepository, profileRepository, null);
+    }
+
+    @Autowired
+    public BodyMetricService(BodyMetricRepository metricRepository, AlertRuleRepository ruleRepository,
+                             AlertRecordRepository alertRecordRepository, HealthProfileRepository profileRepository,
+                             PlatformTransactionManager transactionManager) {
         this.metricRepository = metricRepository;
         this.ruleRepository = ruleRepository;
         this.alertRecordRepository = alertRecordRepository;
         this.profileRepository = profileRepository;
+        this.transactionTemplate = transactionManager == null ? null : new TransactionTemplate(transactionManager);
     }
 
     public List<BodyMetric> list(AppUser user) {
@@ -88,7 +100,7 @@ public class BodyMetricService {
                 }
                 try {
                     BodyMetric metric = toMetric(headers, splitCsvLine(line));
-                    create(user, metric);
+                    createInTransaction(user, metric);
                     successCount++;
                 } catch (BusinessException | IllegalArgumentException exception) {
                     addIssue(issues, rowNumber, exception.getMessage());
@@ -121,6 +133,19 @@ public class BodyMetricService {
         BodyMetric saved = metricRepository.save(input);
         evaluateAlerts(saved);
         return saved;
+    }
+
+    /**
+     * 在独立事务中执行单行写入，确保指标与告警同成同败。
+     * importCsv 通过本方法调用 create，避免同类内部调用导致 @Transactional 失效。
+     * 测试环境下未注入事务管理器时直接调用 create。
+     */
+    private void createInTransaction(AppUser user, BodyMetric metric) {
+        if (transactionTemplate == null) {
+            create(user, metric);
+            return;
+        }
+        transactionTemplate.executeWithoutResult(status -> create(user, metric));
     }
 
     private void validate(BodyMetric metric) {
