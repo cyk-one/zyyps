@@ -17,9 +17,17 @@ export const useAuthStore = defineStore('auth', {
       const user = await authApi.register({ username, password, realName, phone });
       this.setUser(user);
     },
-    logout() {
+    async logout() {
+      const token = this.user?.token;
       this.user = null;
       localStorage.removeItem(STORAGE_KEY);
+      if (token) {
+        try {
+          await authApi.logout();
+        } catch {
+          // 撤销失败不影响本地退出；token 也会在过期后自动失效。
+        }
+      }
     },
     setUser(user: AuthUser) {
       this.user = user;

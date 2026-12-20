@@ -4,7 +4,8 @@ import type { AlertRecord, AuthUser, BodyMetric, DashboardSummary, ExercisePlan,
 export const authApi = {
   login: (payload: { username: string; password: string }) => http.post<unknown, AuthUser>('/auth/login', payload),
   register: (payload: { username: string; password: string; realName?: string; phone?: string }) =>
-    http.post<unknown, AuthUser>('/auth/register', payload)
+    http.post<unknown, AuthUser>('/auth/register', payload),
+  logout: () => http.post<unknown, void>('/auth/logout')
 };
 
 export const systemApi = {

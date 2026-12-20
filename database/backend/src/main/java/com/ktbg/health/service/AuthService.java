@@ -12,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,12 +20,20 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class AuthService {
 
+    private static final long TOKEN_TTL_SECONDS = 12 * 60 * 60;
+
     private final AppUserRepository userRepository;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-    private final Map<String, Long> tokenStore = new ConcurrentHashMap<>();
+    private final Map<String, TokenEntry> tokenStore = new ConcurrentHashMap<>();
 
     public AuthService(AppUserRepository userRepository) {
         this.userRepository = userRepository;
+    }
+
+    private record TokenEntry(Long userId, Instant createdAt) {
+        boolean expired() {
+            return Instant.now().isAfter(createdAt.plusSeconds(TOKEN_TTL_SECONDS));
+        }
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -55,13 +64,24 @@ public class AuthService {
             return null;
         }
         String token = authorizationHeader.substring("Bearer ".length()).trim();
-        Long userId = tokenStore.get(token);
-        if (userId == null) {
+        TokenEntry entry = tokenStore.get(token);
+        if (entry == null) {
             return null;
         }
-        return userRepository.findById(userId)
+        if (entry.expired()) {
+            tokenStore.remove(token);
+            return null;
+        }
+        return userRepository.findById(entry.userId())
                 .filter(user -> Boolean.TRUE.equals(user.getEnabled()))
                 .orElse(null);
+    }
+
+    public void logout(String authorizationHeader) {
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+            return;
+        }
+        tokenStore.remove(authorizationHeader.substring("Bearer ".length()).trim());
     }
 
     public String encodePassword(String rawPassword) {
@@ -70,7 +90,7 @@ public class AuthService {
 
     private AuthResponse issueToken(AppUser user) {
         String token = UUID.randomUUID().toString().replace("-", "");
-        tokenStore.put(token, user.getId());
+        tokenStore.put(token, new TokenEntry(user.getId(), Instant.now()));
         return new AuthResponse(token, user.getId(), user.getUsername(), user.getRealName(), user.getRole());
     }
 }
