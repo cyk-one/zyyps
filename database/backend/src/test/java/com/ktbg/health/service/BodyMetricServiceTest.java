@@ -1,0 +1,90 @@
+package com.ktbg.health.service;
+
+import com.ktbg.health.exception.BusinessException;
+import com.ktbg.health.model.entity.AppUser;
+import com.ktbg.health.model.entity.BodyMetric;
+import com.ktbg.health.model.entity.HealthProfile;
+import com.ktbg.health.repository.AlertRecordRepository;
+import com.ktbg.health.repository.AlertRuleRepository;
+import com.ktbg.health.repository.BodyMetricRepository;
+import com.ktbg.health.repository.HealthProfileRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class BodyMetricServiceTest {
+
+    private BodyMetricRepository metricRepository;
+    private AlertRuleRepository ruleRepository;
+    private AlertRecordRepository alertRecordRepository;
+    private HealthProfileRepository profileRepository;
+    private BodyMetricService service;
+
+    @BeforeEach
+    void setUp() {
+        metricRepository = mock(BodyMetricRepository.class);
+        ruleRepository = mock(AlertRuleRepository.class);
+        alertRecordRepository = mock(AlertRecordRepository.class);
+        profileRepository = mock(HealthProfileRepository.class);
+        service = new BodyMetricService(metricRepository, ruleRepository, alertRecordRepository, profileRepository);
+        when(metricRepository.save(any(BodyMetric.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(ruleRepository.findByEnabledTrue()).thenReturn(java.util.List.of());
+    }
+
+    @Test
+    void calculatesBmiFromProfileHeightAndWeight() {
+        AppUser user = new AppUser();
+        user.setId(1L);
+        HealthProfile profile = new HealthProfile();
+        profile.setHeightCm(new BigDecimal("170"));
+        when(profileRepository.findByUserId(1L)).thenReturn(Optional.of(profile));
+
+        BodyMetric input = new BodyMetric();
+        input.setWeightKg(new BigDecimal("70"));
+
+        BodyMetric saved = service.create(user, input);
+
+        assertEquals(new BigDecimal("24.2"), saved.getBmi());
+        verify(metricRepository).save(input);
+    }
+
+    @Test
+    void rejectsImplausibleHeartRateBeforeSaving() {
+        AppUser user = new AppUser();
+        user.setId(1L);
+        BodyMetric input = new BodyMetric();
+        input.setHeartRate(5);
+
+        assertThrows(BusinessException.class, () -> service.create(user, input));
+        verify(metricRepository, never()).save(any(BodyMetric.class));
+    }
+
+    @Test
+    void importsCsvRowsForCurrentUserAndCalculatesBmi() {
+        AppUser user = new AppUser();
+        user.setId(1L);
+        HealthProfile profile = new HealthProfile();
+        profile.setHeightCm(new BigDecimal("170"));
+        when(profileRepository.findByUserId(1L)).thenReturn(Optional.of(profile));
+        MockMultipartFile file = new MockMultipartFile("file", "checkup.csv", "text/csv",
+                "测量时间,体重,心率,收缩压,舒张压\n2026-12-18 09:30,70,76,120,80".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        var result = service.importCsv(user, file);
+
+        assertEquals(1, result.totalRows());
+        assertEquals(1, result.successCount());
+        assertEquals(0, result.failedCount());
+        verify(metricRepository).save(any(BodyMetric.class));
+    }
+}
