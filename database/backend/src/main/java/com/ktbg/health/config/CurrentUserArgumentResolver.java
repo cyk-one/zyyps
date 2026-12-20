@@ -15,7 +15,7 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
         return parameter.hasParameterAnnotation(CurrentUser.class)
-                && parameter.getParameterType().isAssignableFrom(AppUser.class);
+                && AppUser.class.isAssignableFrom(parameter.getParameterType());
     }
 
     @Override
