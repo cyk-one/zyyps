@@ -3,6 +3,7 @@ package com.ktbg.health.service;
 import com.ktbg.health.exception.BusinessException;
 import com.ktbg.health.model.entity.AppUser;
 import com.ktbg.health.model.entity.ExerciseRecord;
+import com.ktbg.health.model.enums.DataSource;
 import com.ktbg.health.model.enums.UserRole;
 import com.ktbg.health.repository.ExerciseRecordRepository;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,9 @@ public class ExerciseRecordService {
     public ExerciseRecord create(AppUser user, ExerciseRecord input) {
         input.setId(null);
         input.setUserId(user.getId());
+        if (input.getSource() == null) {
+            input.setSource(DataSource.USER);
+        }
         return recordRepository.save(input);
     }
 
@@ -37,6 +41,7 @@ public class ExerciseRecordService {
         existing.setDurationMinutes(input.getDurationMinutes());
         existing.setCalories(input.getCalories());
         existing.setRemark(input.getRemark());
+        // 来源表示数据最初入口，编辑内容时不改写
         return recordRepository.save(existing);
     }
 

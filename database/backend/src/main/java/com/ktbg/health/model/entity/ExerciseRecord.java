@@ -6,6 +6,8 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import com.ktbg.health.model.enums.DataSource;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,6 +28,9 @@ public class ExerciseRecord {
     private LocalDate recordDate;
     @Column(nullable = false, length = 64)
     private String exerciseType;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private DataSource source = DataSource.USER;
     private Integer steps = 0;
     private Integer durationMinutes = 0;
     private BigDecimal calories = BigDecimal.ZERO;

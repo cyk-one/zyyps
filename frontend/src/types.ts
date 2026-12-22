@@ -1,4 +1,5 @@
 export type UserRole = 'USER' | 'ADMIN';
+export type DataSource = 'USER' | 'DEVICE' | 'CHECKUP';
 
 export interface AuthUser {
   token: string;
@@ -25,6 +26,7 @@ export interface ExerciseRecord {
   steps: number;
   durationMinutes: number;
   calories: number;
+  source?: DataSource;
   remark?: string;
 }
 
@@ -37,6 +39,7 @@ export interface BodyMetric {
   systolicPressure?: number;
   diastolicPressure?: number;
   bodyFatRate?: number;
+  source?: DataSource;
   remark?: string;
 }
 

@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue';
 import AppLayout from '../components/AppLayout.vue';
 import { exerciseApi } from '../api/modules';
-import type { ExerciseRecord } from '../types';
+import type { DataSource, ExerciseRecord } from '../types';
 
 const records = ref<ExerciseRecord[]>([]);
 const message = ref('');
@@ -16,8 +16,13 @@ const form = reactive<ExerciseRecord>({
   steps: 6000,
   durationMinutes: 30,
   calories: 180,
+  source: 'USER',
   remark: ''
 });
+
+function sourceLabel(source?: DataSource) {
+  return source === 'CHECKUP' ? '体检导入' : source === 'DEVICE' ? '设备采集' : '用户录入';
+}
 
 async function loadRecords() {
   loading.value = true;
@@ -77,6 +82,7 @@ function editRecord(record: ExerciseRecord) {
   form.steps = record.steps ?? 0;
   form.durationMinutes = record.durationMinutes ?? 0;
   form.calories = record.calories ?? 0;
+  form.source = record.source ?? 'USER';
   form.remark = record.remark ?? '';
   message.value = '已载入该记录，可修改后保存';
   error.value = '';
@@ -89,6 +95,7 @@ function resetForm() {
   form.steps = 6000;
   form.durationMinutes = 30;
   form.calories = 180;
+  form.source = 'USER';
   form.remark = '';
 }
 
@@ -120,7 +127,7 @@ onMounted(loadRecords);
         </div>
         <table class="data-table">
           <thead>
-            <tr><th>日期</th><th>类型</th><th>步数</th><th>时长</th><th></th></tr>
+            <tr><th>日期</th><th>类型</th><th>步数</th><th>时长</th><th>来源</th><th></th></tr>
           </thead>
           <tbody>
             <tr v-for="record in records" :key="record.id">
@@ -128,12 +135,13 @@ onMounted(loadRecords);
               <td>{{ record.exerciseType }}</td>
               <td>{{ record.steps }}</td>
               <td>{{ record.durationMinutes }}分钟</td>
+              <td>{{ sourceLabel(record.source) }}</td>
               <td class="action-cell">
                 <button class="text-button" type="button" @click="editRecord(record)">编辑</button>
                 <button class="text-button danger" type="button" @click="removeRecord(record.id)">删除</button>
               </td>
             </tr>
-            <tr v-if="!loading && records.length === 0"><td colspan="5">暂无记录</td></tr>
+            <tr v-if="!loading && records.length === 0"><td colspan="6">暂无记录</td></tr>
           </tbody>
         </table>
       </article>

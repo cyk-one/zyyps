@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS exercise_record (
   user_id BIGINT NOT NULL,
   record_date DATE NOT NULL,
   exercise_type VARCHAR(64) NOT NULL,
+  source VARCHAR(20) NOT NULL DEFAULT 'USER',
   steps INT DEFAULT 0,
   duration_minutes INT DEFAULT 0,
   calories DECIMAL(8,2) DEFAULT 0,
@@ -42,13 +43,15 @@ CREATE TABLE IF NOT EXISTS exercise_record (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_exercise_user_date (user_id, record_date),
-  CONSTRAINT fk_exercise_record_user FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE RESTRICT
+  CONSTRAINT fk_exercise_record_user FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE RESTRICT,
+  CONSTRAINT chk_exercise_record_source CHECK (source IN ('USER', 'DEVICE', 'CHECKUP'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS body_metric (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   user_id BIGINT NOT NULL,
   measure_time DATETIME NOT NULL,
+  source VARCHAR(20) NOT NULL DEFAULT 'USER',
   weight_kg DECIMAL(6,2),
   bmi DECIMAL(5,2),
   heart_rate INT,
@@ -59,7 +62,8 @@ CREATE TABLE IF NOT EXISTS body_metric (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_metric_user_time (user_id, measure_time),
-  CONSTRAINT fk_body_metric_user FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE RESTRICT
+  CONSTRAINT fk_body_metric_user FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE RESTRICT,
+  CONSTRAINT chk_body_metric_source CHECK (source IN ('USER', 'DEVICE', 'CHECKUP'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS exercise_plan (

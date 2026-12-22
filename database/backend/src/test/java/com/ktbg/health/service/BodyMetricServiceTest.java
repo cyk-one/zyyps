@@ -4,12 +4,14 @@ import com.ktbg.health.exception.BusinessException;
 import com.ktbg.health.model.entity.AppUser;
 import com.ktbg.health.model.entity.BodyMetric;
 import com.ktbg.health.model.entity.HealthProfile;
+import com.ktbg.health.model.enums.DataSource;
 import com.ktbg.health.repository.AlertRecordRepository;
 import com.ktbg.health.repository.AlertRuleRepository;
 import com.ktbg.health.repository.BodyMetricRepository;
 import com.ktbg.health.repository.HealthProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.math.BigDecimal;
@@ -102,6 +104,31 @@ class BodyMetricServiceTest {
         assertEquals(1, result.successCount());
         assertEquals(1, result.failedCount());
         verify(metricRepository, org.mockito.Mockito.times(1)).save(any(BodyMetric.class));
+    }
+
+    @Test
+    void defaultsSourceToUserWhenCreatingMetric() {
+        AppUser user = new AppUser();
+        user.setId(1L);
+        BodyMetric input = new BodyMetric();
+
+        BodyMetric saved = service.create(user, input);
+
+        assertEquals(DataSource.USER, saved.getSource());
+    }
+
+    @Test
+    void marksCsvImportAsCheckupSource() {
+        AppUser user = new AppUser();
+        user.setId(1L);
+        MockMultipartFile file = new MockMultipartFile("file", "checkup.csv", "text/csv",
+                "测量时间,体重\n2026-12-18 09:30,70".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        service.importCsv(user, file);
+
+        ArgumentCaptor<BodyMetric> captor = ArgumentCaptor.forClass(BodyMetric.class);
+        verify(metricRepository).save(captor.capture());
+        assertEquals(DataSource.CHECKUP, captor.getValue().getSource());
     }
 
     @Test

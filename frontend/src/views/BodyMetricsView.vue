@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import AppLayout from '../components/AppLayout.vue';
 import { alertApi, metricApi, profileApi } from '../api/modules';
-import type { AlertRecord, BodyMetric, HealthProfile, MetricImportResult } from '../types';
+import type { AlertRecord, BodyMetric, DataSource, HealthProfile, MetricImportResult } from '../types';
 
 const metrics = ref<BodyMetric[]>([]);
 const alerts = ref<AlertRecord[]>([]);
@@ -113,6 +113,10 @@ function toLocalDateTime() {
   return now.toISOString().slice(0, 16);
 }
 
+function sourceLabel(source?: DataSource) {
+  return source === 'CHECKUP' ? '体检导入' : source === 'DEVICE' ? '设备采集' : '用户录入';
+}
+
 function getStatuses(metric: BodyMetric) {
   const statuses: Array<{ label: string; value: string; state: string }> = [];
   if (metric.bmi != null) statuses.push({ label: 'BMI', value: String(metric.bmi), state: metric.bmi < 18.5 ? '偏低' : metric.bmi > 24 ? '偏高' : '正常' });
@@ -170,7 +174,7 @@ onMounted(() => loadData().catch((err) => { error.value = err instanceof Error ?
       </form>
 
       <article class="panel assessment-panel">
-        <div class="panel-title"><h2>最近一次评估</h2><span>{{ latestMetric?.measureTime || '暂无记录' }}</span></div>
+        <div class="panel-title"><h2>最近一次评估</h2><span>{{ latestMetric ? `${latestMetric.measureTime} · ${sourceLabel(latestMetric.source)}` : '暂无记录' }}</span></div>
         <p class="assessment-summary">{{ assessmentText }}</p>
         <div v-if="latestStatuses.length" class="assessment-grid">
           <div v-for="item in latestStatuses" :key="item.label" class="assessment-item">
@@ -210,18 +214,19 @@ onMounted(() => loadData().catch((err) => { error.value = err instanceof Error ?
       </div>
       <table class="data-table">
         <thead>
-          <tr><th>测量时间</th><th>体重</th><th>BMI</th><th>心率</th><th>血压</th><th>体脂率</th></tr>
+          <tr><th>测量时间</th><th>来源</th><th>体重</th><th>BMI</th><th>心率</th><th>血压</th><th>体脂率</th></tr>
         </thead>
         <tbody>
           <tr v-for="metric in metrics" :key="metric.id">
             <td>{{ metric.measureTime }}</td>
+            <td>{{ sourceLabel(metric.source) }}</td>
             <td>{{ metric.weightKg ?? '-' }}</td>
             <td>{{ metric.bmi ?? '-' }}</td>
             <td>{{ metric.heartRate ?? '-' }}</td>
             <td>{{ metric.systolicPressure ?? '-' }}/{{ metric.diastolicPressure ?? '-' }}</td>
             <td>{{ metric.bodyFatRate ?? '-' }}</td>
           </tr>
-          <tr v-if="metrics.length === 0"><td colspan="6">暂无指标记录</td></tr>
+          <tr v-if="metrics.length === 0"><td colspan="7">暂无指标记录</td></tr>
         </tbody>
       </table>
     </article>

@@ -6,6 +6,8 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import com.ktbg.health.model.enums.DataSource;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -23,6 +25,9 @@ public class BodyMetric {
     private Long userId;
     @Column(nullable = false)
     private LocalDateTime measureTime;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private DataSource source = DataSource.USER;
     private BigDecimal weightKg;
     private BigDecimal bmi;
     private Integer heartRate;

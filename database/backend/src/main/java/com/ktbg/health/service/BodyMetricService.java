@@ -5,6 +5,7 @@ import com.ktbg.health.model.entity.AlertRule;
 import com.ktbg.health.model.entity.AppUser;
 import com.ktbg.health.model.entity.BodyMetric;
 import com.ktbg.health.model.entity.HealthProfile;
+import com.ktbg.health.model.enums.DataSource;
 import com.ktbg.health.model.dto.MetricImportIssue;
 import com.ktbg.health.model.dto.MetricImportResult;
 import com.ktbg.health.exception.BusinessException;
@@ -119,6 +120,9 @@ public class BodyMetricService {
         if (input.getMeasureTime() == null) {
             input.setMeasureTime(LocalDateTime.now());
         }
+        if (input.getSource() == null) {
+            input.setSource(DataSource.USER);
+        }
         validate(input);
         if (input.getWeightKg() != null) {
             profileRepository.findByUserId(user.getId())
@@ -204,6 +208,7 @@ public class BodyMetricService {
 
     private BodyMetric toMetric(List<String> headers, List<String> values) {
         BodyMetric metric = new BodyMetric();
+        metric.setSource(DataSource.CHECKUP);
         metric.setMeasureTime(parseMeasureTime(valueOf(headers, values, "measuretime", "测量时间", "检测时间", "日期")));
         metric.setWeightKg(parseDecimal(valueOf(headers, values, "weightkg", "体重", "体重kg"), "体重"));
         metric.setHeartRate(parseInteger(valueOf(headers, values, "heartrate", "心率"), "心率"));
