@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS health_profile (
   medical_note VARCHAR(500),
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY uk_health_profile_user (user_id)
+  UNIQUE KEY uk_health_profile_user (user_id),
+  CONSTRAINT fk_health_profile_user FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS exercise_record (
@@ -40,7 +41,8 @@ CREATE TABLE IF NOT EXISTS exercise_record (
   remark VARCHAR(300),
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY idx_exercise_user_date (user_id, record_date)
+  KEY idx_exercise_user_date (user_id, record_date),
+  CONSTRAINT fk_exercise_record_user FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS body_metric (
@@ -56,7 +58,8 @@ CREATE TABLE IF NOT EXISTS body_metric (
   remark VARCHAR(300),
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY idx_metric_user_time (user_id, measure_time)
+  KEY idx_metric_user_time (user_id, measure_time),
+  CONSTRAINT fk_body_metric_user FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS exercise_plan (
@@ -71,7 +74,9 @@ CREATE TABLE IF NOT EXISTS exercise_plan (
   created_by_user_id BIGINT,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY idx_exercise_plan_status_start (status, start_date)
+  KEY idx_exercise_plan_status_start (status, start_date),
+  KEY idx_exercise_plan_creator (created_by_user_id),
+  CONSTRAINT fk_exercise_plan_creator FOREIGN KEY (created_by_user_id) REFERENCES app_user (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS plan_execution (
@@ -83,7 +88,10 @@ CREATE TABLE IF NOT EXISTS plan_execution (
   feedback VARCHAR(500),
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_plan_execution_user_date (user_id, execution_date),
-  KEY idx_plan_execution_user_completed_date (user_id, completed, execution_date)
+  KEY idx_plan_execution_user_completed_date (user_id, completed, execution_date),
+  KEY idx_plan_execution_plan (plan_id),
+  CONSTRAINT fk_plan_execution_plan FOREIGN KEY (plan_id) REFERENCES exercise_plan (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_plan_execution_user FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS alert_rule (
@@ -110,6 +118,9 @@ CREATE TABLE IF NOT EXISTS alert_record (
   read_status TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_alert_user_created (user_id, created_at),
-  KEY idx_alert_user_read_created (user_id, read_status, created_at)
+  KEY idx_alert_user_read_created (user_id, read_status, created_at),
+  KEY idx_alert_record_metric (source_metric_id),
+  CONSTRAINT fk_alert_record_user FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_alert_record_metric FOREIGN KEY (source_metric_id) REFERENCES body_metric (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
