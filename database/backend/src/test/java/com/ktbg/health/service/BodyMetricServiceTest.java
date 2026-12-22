@@ -1,9 +1,12 @@
 package com.ktbg.health.service;
 
 import com.ktbg.health.exception.BusinessException;
+import com.ktbg.health.model.entity.AlertRecord;
+import com.ktbg.health.model.entity.AlertRule;
 import com.ktbg.health.model.entity.AppUser;
 import com.ktbg.health.model.entity.BodyMetric;
 import com.ktbg.health.model.entity.HealthProfile;
+import com.ktbg.health.model.enums.AlertLevel;
 import com.ktbg.health.model.enums.DataSource;
 import com.ktbg.health.repository.AlertRecordRepository;
 import com.ktbg.health.repository.AlertRuleRepository;
@@ -135,19 +138,74 @@ class BodyMetricServiceTest {
     void doesNotCreateDuplicateAlertForSameMetricAndRule() {
         AppUser user = new AppUser();
         user.setId(1L);
-        com.ktbg.health.model.entity.AlertRule rule = new com.ktbg.health.model.entity.AlertRule();
+        AlertRule rule = new AlertRule();
         rule.setMetricCode("HEART_RATE");
         rule.setMetricName("心率");
         rule.setMinValue(BigDecimal.valueOf(60));
         rule.setMaxValue(BigDecimal.valueOf(100));
+        rule.setLevel(AlertLevel.WARNING);
         when(ruleRepository.findByEnabledTrue()).thenReturn(java.util.List.of(rule));
-        when(alertRecordRepository.existsByUserIdAndMetricCodeAndSourceMetricId(1L, "HEART_RATE", null))
-                .thenReturn(true);
+        when(alertRecordRepository.existsByUserIdAndMetricCodeAndLevelAndSourceMetricId(
+                1L, "HEART_RATE", AlertLevel.WARNING, null)).thenReturn(true);
 
         BodyMetric input = new BodyMetric();
         input.setHeartRate(120);
         service.create(user, input);
 
-        verify(alertRecordRepository, never()).save(any(com.ktbg.health.model.entity.AlertRecord.class));
+        verify(alertRecordRepository, never()).save(any(AlertRecord.class));
+    }
+
+    @Test
+    void createsAlertsForEachLevelOfSameMetric() {
+        AppUser user = new AppUser();
+        user.setId(1L);
+        AlertRule warning = rule("HEART_RATE", BigDecimal.valueOf(60), BigDecimal.valueOf(100), AlertLevel.WARNING);
+        AlertRule danger = rule("HEART_RATE", BigDecimal.valueOf(50), BigDecimal.valueOf(120), AlertLevel.DANGER);
+        when(ruleRepository.findByEnabledTrue()).thenReturn(java.util.List.of(warning, danger));
+
+        BodyMetric input = new BodyMetric();
+        input.setHeartRate(125);
+        service.create(user, input);
+
+        ArgumentCaptor<AlertRecord> captor = ArgumentCaptor.forClass(AlertRecord.class);
+        verify(alertRecordRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        java.util.Set<AlertLevel> levels = captor.getAllValues().stream()
+                .map(AlertRecord::getLevel).collect(java.util.stream.Collectors.toSet());
+        assertEquals(java.util.Set.of(AlertLevel.WARNING, AlertLevel.DANGER), levels);
+    }
+
+    @Test
+    void bmiUpperBound239TriggersAt240Only() {
+        AppUser user = new AppUser();
+        user.setId(1L);
+        HealthProfile profile = new HealthProfile();
+        profile.setHeightCm(new BigDecimal("175"));
+        when(profileRepository.findByUserId(1L)).thenReturn(Optional.of(profile));
+        when(ruleRepository.findByEnabledTrue()).thenReturn(
+                java.util.List.of(rule("BMI", new BigDecimal("18.5"), new BigDecimal("23.9"), AlertLevel.WARNING)));
+
+        BodyMetric normal = new BodyMetric();
+        normal.setWeightKg(new BigDecimal("73.2"));
+        service.create(user, normal);
+        verify(alertRecordRepository, never()).save(any(AlertRecord.class));
+
+        BodyMetric high = new BodyMetric();
+        high.setWeightKg(new BigDecimal("73.5"));
+        service.create(user, high);
+
+        ArgumentCaptor<AlertRecord> captor = ArgumentCaptor.forClass(AlertRecord.class);
+        verify(alertRecordRepository).save(captor.capture());
+        assertEquals(new BigDecimal("24.0"), captor.getValue().getMetricValue());
+        assertEquals(AlertLevel.WARNING, captor.getValue().getLevel());
+    }
+
+    private AlertRule rule(String code, BigDecimal min, BigDecimal max, AlertLevel level) {
+        AlertRule rule = new AlertRule();
+        rule.setMetricCode(code);
+        rule.setMetricName(code);
+        rule.setMinValue(min);
+        rule.setMaxValue(max);
+        rule.setLevel(level);
+        return rule;
     }
 }

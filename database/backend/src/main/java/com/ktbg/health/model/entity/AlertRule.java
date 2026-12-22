@@ -10,7 +10,8 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @Entity
-@Table(name = "alert_rule")
+@Table(name = "alert_rule", uniqueConstraints = @UniqueConstraint(
+        name = "uk_alert_rule_metric_level", columnNames = {"metric_code", "level"}))
 public class AlertRule {
 
     @Id

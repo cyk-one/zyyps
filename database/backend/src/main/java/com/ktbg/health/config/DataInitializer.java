@@ -39,15 +39,23 @@ public class DataInitializer implements CommandLineRunner {
             admin.setRole(UserRole.ADMIN);
             userRepository.save(admin);
         }
-        createRule("BMI", "BMI", BigDecimal.valueOf(18.5), BigDecimal.valueOf(24), "BMI指标超出参考范围，请结合体检建议关注体重管理。");
-        createRule("HEART_RATE", "心率", BigDecimal.valueOf(60), BigDecimal.valueOf(100), "心率指标超出参考范围，请注意休息并持续观察。");
-        createRule("SYSTOLIC_PRESSURE", "收缩压", BigDecimal.valueOf(90), BigDecimal.valueOf(140), "收缩压指标超出参考范围，请关注血压变化。");
-        createRule("DIASTOLIC_PRESSURE", "舒张压", BigDecimal.valueOf(60), BigDecimal.valueOf(90), "舒张压指标超出参考范围，请关注血压变化。");
-        createRule("BODY_FAT_RATE", "体脂率", BigDecimal.valueOf(5), BigDecimal.valueOf(30), "体脂率指标超出参考范围，请关注身体成分变化。");
+        // alert_rule 以 (metric_code, level) 联合唯一，同一指标可按等级配置多条规则。
+        // 当前初始化五项 WARNING 规则；DANGER/INFO 分级规则预留由后续配置补充，服务层已按等级分别评估与去重。
+        createRule("BMI", "BMI", BigDecimal.valueOf(18.5), new BigDecimal("23.9"),
+                AlertLevel.WARNING, "BMI指标超出参考范围，请结合体检建议关注体重管理。");
+        createRule("HEART_RATE", "心率", BigDecimal.valueOf(60), BigDecimal.valueOf(100),
+                AlertLevel.WARNING, "心率指标超出参考范围，请注意休息并持续观察。");
+        createRule("SYSTOLIC_PRESSURE", "收缩压", BigDecimal.valueOf(90), BigDecimal.valueOf(140),
+                AlertLevel.WARNING, "收缩压指标超出参考范围，请关注血压变化。");
+        createRule("DIASTOLIC_PRESSURE", "舒张压", BigDecimal.valueOf(60), BigDecimal.valueOf(90),
+                AlertLevel.WARNING, "舒张压指标超出参考范围，请关注血压变化。");
+        createRule("BODY_FAT_RATE", "体脂率", BigDecimal.valueOf(5), BigDecimal.valueOf(30),
+                AlertLevel.WARNING, "体脂率指标超出参考范围，请关注身体成分变化。");
     }
 
-    private void createRule(String code, String name, BigDecimal min, BigDecimal max, String message) {
-        if (alertRuleRepository.existsByMetricCode(code)) {
+    private void createRule(String code, String name, BigDecimal min, BigDecimal max,
+                            AlertLevel level, String message) {
+        if (alertRuleRepository.existsByMetricCodeAndLevel(code, level)) {
             return;
         }
         AlertRule rule = new AlertRule();
@@ -55,7 +63,7 @@ public class DataInitializer implements CommandLineRunner {
         rule.setMetricName(name);
         rule.setMinValue(min);
         rule.setMaxValue(max);
-        rule.setLevel(AlertLevel.WARNING);
+        rule.setLevel(level);
         rule.setMessage(message);
         rule.setEnabled(true);
         alertRuleRepository.save(rule);

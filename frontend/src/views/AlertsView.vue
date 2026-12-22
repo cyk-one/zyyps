@@ -51,6 +51,10 @@ function levelClass(level: AlertRecord['level']) {
   return level === 'DANGER' ? 'status-attention' : level === 'INFO' ? 'status-normal' : '';
 }
 
+function levelLabel(level: AlertRecord['level']) {
+  return level === 'DANGER' ? '重度提醒' : level === 'INFO' ? '一般提示' : '轻度提醒';
+}
+
 onMounted(loadData);
 </script>
 
@@ -77,7 +81,8 @@ onMounted(loadData);
         <li v-for="alert in alerts" :key="alert.id" :class="{ 'alert-read': alert.readStatus }">
           <strong>
             {{ alert.metricName }} {{ alert.metricValue }}
-            <small :class="levelClass(alert.level)">{{ alert.readStatus ? '已读' : '未读' }}</small>
+            <small :class="levelClass(alert.level)">{{ levelLabel(alert.level) }}</small>
+            <small>{{ alert.readStatus ? '已读' : '未读' }}</small>
           </strong>
           <span>{{ alert.message }}</span>
           <small>{{ alert.createdAt }}</small>

@@ -107,7 +107,7 @@ CREATE TABLE IF NOT EXISTS alert_rule (
   level VARCHAR(20) NOT NULL DEFAULT 'WARNING',
   message VARCHAR(300) NOT NULL,
   enabled TINYINT(1) NOT NULL DEFAULT 1,
-  UNIQUE KEY uk_alert_rule_metric_code (metric_code)
+  UNIQUE KEY uk_alert_rule_metric_level (metric_code, level)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS alert_record (
