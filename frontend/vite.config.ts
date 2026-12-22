@@ -8,9 +8,10 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            vue: ['vue', 'vue-router', 'pinia'],
-            network: ['axios']
+          manualChunks(id) {
+            if (id.includes('/echarts/') || id.includes('/zrender/')) return 'charts';
+            if (id.includes('/vue/') || id.includes('/vue-router/') || id.includes('/pinia/')) return 'vue';
+            if (id.includes('/axios/')) return 'network';
           }
         }
       }
